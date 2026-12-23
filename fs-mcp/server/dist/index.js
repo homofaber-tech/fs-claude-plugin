@@ -90426,6 +90426,84 @@ async function handleOfficialPluginTool(name, args) {
   return null;
 }
 
+// src/modules/invoice-attachments/index.ts
+var invoiceProperties = {
+  connection: CONNECTION_PROPERTY,
+  idfactura: { type: "integer", description: "Identificador de la factura (idfactura)" }
+};
+function invoiceId(args) {
+  const id = Number(args.idfactura);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("El argumento idfactura debe ser un entero positivo.");
+  }
+  return id;
+}
+function invoiceAttachmentTools(tipo, model, resource) {
+  const createName = `create_archivo_factura_${tipo}`;
+  return [
+    {
+      tool: {
+        name: `get_archivos_factura_${tipo}`,
+        description: `Lista los archivos adjuntos a una factura de ${tipo} de FacturaScripts.`,
+        inputSchema: { type: "object", properties: invoiceProperties, required: ["idfactura"] }
+      },
+      async handle(args) {
+        const idfactura = invoiceId(args);
+        const archivos = await listAttachments(model, idfactura, connectionOf(args));
+        return ok({ idfactura, archivos });
+      }
+    },
+    {
+      tool: {
+        name: createName,
+        description: `Sube un archivo local y lo adjunta a una factura de ${tipo} existente. ${UPLOAD_SAFETY_TEXT}`,
+        inputSchema: {
+          type: "object",
+          properties: {
+            ...invoiceProperties,
+            ruta: { type: "string", description: "Ruta absoluta del archivo local" },
+            observaciones: { type: "string", description: "Observaciones del adjunto" },
+            nick: { type: "string", description: "Usuario de FacturaScripts que adjunta el archivo" }
+          },
+          required: ["idfactura", "ruta"]
+        }
+      },
+      handle(args) {
+        const id = invoiceId(args);
+        const connection = connectionOf(args);
+        return uploadAttachment(
+          createName,
+          model,
+          id,
+          args,
+          connection,
+          () => fsClient.get(`${resource}/${id}`, void 0, connection)
+        );
+      }
+    },
+    {
+      tool: {
+        name: `delete_archivo_factura_${tipo}`,
+        description: `Quita un adjunto de una factura de ${tipo} por idrelacion. Solo borra el archivo si se pide y no tiene otros v\xEDnculos.`,
+        inputSchema: { type: "object", properties: DELETE_ATTACHMENT_PROPERTIES, required: ["idrelacion"] }
+      },
+      handle(args) {
+        return deleteAttachment([model], args, connectionOf(args));
+      }
+    }
+  ];
+}
+var invoiceAttachments = [
+  ...invoiceAttachmentTools("proveedor", "FacturaProveedor", "/facturaproveedores"),
+  ...invoiceAttachmentTools("cliente", "FacturaCliente", "/facturaclientes")
+];
+function registerInvoiceAttachmentTools(tools5) {
+  for (const { tool } of invoiceAttachments) tools5.set(tool.name, tool);
+}
+async function handleInvoiceAttachmentTool(name, args) {
+  return invoiceAttachments.find(({ tool }) => tool.name === name)?.handle(args) ?? null;
+}
+
 // src/utils/validateInput.ts
 var NUMERIC_STRING = /^-?\d+(\.\d+)?$/;
 var INTEGER_STRING = /^-?\d+$/;
@@ -90569,6 +90647,7 @@ async function registerAllTools() {
   await registerCoreBusinessTools(tools4);
   await registerSalesOrdersTools(tools4);
   await registerPurchasingTools(tools4);
+  registerInvoiceAttachmentTools(tools4);
   await registerFinanceTools(tools4);
   await registerConfigurationTools(tools4);
   await registerGeographicTools(tools4);
@@ -90707,7 +90786,7 @@ ${connectionList}${forjaNote}`
         };
       }
       default: {
-        let result = await handleAccountingTool(toolName, toolInput) ?? await handleCoreBusinessTool(toolName, toolInput) ?? await handleSalesOrdersTool(toolName, toolInput) ?? await handlePurchasingTool(toolName, toolInput) ?? await handleFinanceTool(toolName, toolInput) ?? await handleConfigurationTool(toolName, toolInput) ?? await handleGeographicTool(toolName, toolInput) ?? await handleCommunicationTool(toolName, toolInput) ?? await handleSystemTool(toolName, toolInput) ?? await handleAnalyticsTool(toolName, toolInput) ?? await handleOfficialPluginTool(toolName, toolInput) ?? await handleSchemaTool(toolName, toolInput);
+        let result = await handleAccountingTool(toolName, toolInput) ?? await handleCoreBusinessTool(toolName, toolInput) ?? await handleSalesOrdersTool(toolName, toolInput) ?? await handlePurchasingTool(toolName, toolInput) ?? await handleInvoiceAttachmentTool(toolName, toolInput) ?? await handleFinanceTool(toolName, toolInput) ?? await handleConfigurationTool(toolName, toolInput) ?? await handleGeographicTool(toolName, toolInput) ?? await handleCommunicationTool(toolName, toolInput) ?? await handleSystemTool(toolName, toolInput) ?? await handleAnalyticsTool(toolName, toolInput) ?? await handleOfficialPluginTool(toolName, toolInput) ?? await handleSchemaTool(toolName, toolInput);
         if (result) {
           return result;
         }
