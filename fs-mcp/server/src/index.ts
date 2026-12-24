@@ -31,6 +31,7 @@ import { enrichAllTools } from './metadata/enrich.js';
 import { bootstrapCoreMetadata, getAllModelMetadata } from './metadata/registry.js';
 import { loadLocalModules, type LocalModuleHandler } from './local-loader.js';
 import { handleOfficialPluginTool, registerOfficialPluginTools } from './plugins/index.js';
+import { registerInvoiceAttachmentTools, handleInvoiceAttachmentTool } from './modules/invoice-attachments/index.js';
 import { validateToolInput } from './utils/validateInput.js';
 
 // Track registered tools
@@ -162,6 +163,7 @@ async function registerAllTools(): Promise<void> {
   await registerCoreBusinessTools(tools);
   await registerSalesOrdersTools(tools);
   await registerPurchasingTools(tools);
+  registerInvoiceAttachmentTools(tools);
   await registerFinanceTools(tools);
   await registerConfigurationTools(tools);
   await registerGeographicTools(tools);
@@ -390,6 +392,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           ?? await handleCoreBusinessTool(toolName, toolInput)
           ?? await handleSalesOrdersTool(toolName, toolInput)
           ?? await handlePurchasingTool(toolName, toolInput)
+          ?? await handleInvoiceAttachmentTool(toolName, toolInput)
           ?? await handleFinanceTool(toolName, toolInput)
           ?? await handleConfigurationTool(toolName, toolInput)
           ?? await handleGeographicTool(toolName, toolInput)

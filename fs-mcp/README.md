@@ -211,6 +211,17 @@ El MCP permite crear, actualizar y eliminar registros en las entidades principal
 
 **Configuración y maestros:** `create_serie`, `update_serie`, `delete_serie`, `create_almacen`, `update_almacen`, `delete_almacen`, `create_ejercicio`, `update_ejercicio`, `delete_ejercicio`, `create_impuesto`, `update_impuesto`, `delete_impuesto`, y muchos más.
 
+### Adjuntos de facturas
+
+| Factura | Listar | Adjuntar | Quitar |
+|---|---|---|---|
+| Proveedor | `get_archivos_factura_proveedor` | `create_archivo_factura_proveedor` | `delete_archivo_factura_proveedor` |
+| Cliente | `get_archivos_factura_cliente` | `create_archivo_factura_cliente` | `delete_archivo_factura_cliente` |
+
+Todas admiten `connection` opcional y funcionan con la API del core de FacturaScripts. Para listar, indica `idfactura`. Para adjuntar, indica `idfactura` y la `ruta` absoluta de un archivo local de hasta 25 MB. Puedes añadir `observaciones` y `nick`. La subida comprueba que la factura existe y aplica las mismas restricciones de rutas que las demás tools de adjuntos.
+
+Para quitar un adjunto, indica el `idrelacion` que devuelve el listado. Con `borrar_archivo: true`, la tool también borra el archivo de FacturaScripts si no tiene otras relaciones.
+
 ### Configuración del ERP
 
 `get_series`, `get_secuenciadocumentos`, `get_formatodocumentos`, `get_estadodocumentos`, `get_doctransformations`, `get_empresas`, `get_apiaccess`, `get_apikeyes`, `get_agenciatransportes`, `get_pages`, `get_totalmodeles`, `get_settings`, `get_codemodels`
